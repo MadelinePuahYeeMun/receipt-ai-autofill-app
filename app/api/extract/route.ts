@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
               }
             },
             {
-              text: 'Extract the following information from this receipt image. Return ONLY a valid JSON object with the following keys and appropriate types: "merchantName" (string), "date" (string, format YYYY-MM-DD), "totalAmount" (number), "currency" (string). Do not include any markdown formatting like ```json.',
+              text: 'Analyze the image. If it is NOT a receipt, return a JSON object with a single key "isReceipt" set to false. If it IS a receipt, extract the following information and return ONLY a valid JSON object with these keys: "isReceipt" (boolean, true), "merchantName" (string), "date" (string, format YYYY-MM-DD), "totalAmount" (number), "currency" (string). Do not include any markdown formatting like ```json.',
             }
           ]
         }

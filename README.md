@@ -1,37 +1,85 @@
 # AI Receipt-to-Form AutoFill Web App
 
-An AI-powered web application that extracts key information from receipt images and automatically fills a reviewable form using the Gemini API.
+An AI-powered receipt processing web application that extracts structured information from receipt images using the Gemini API and automatically fills a reviewable form.
+
+Built with Next.js App Router, TypeScript, Tailwind CSS, and Gemini multimodal AI.
+
+---
+
+## Live Demo
+
+Vercel Deployment:
+
+```text
+https://receipt-ai-autofill-app.vercel.app
+```
+
+---
 
 ## Features
 
+### AI Receipt Extraction
+
 * Upload receipt image
-* AI-powered receipt data extraction
-* Editable auto-filled form
-* Save receipt data locally using browser localStorage
-* Responsive modern UI with Tailwind CSS
-* Built using Next.js App Router
+* Extract receipt information using Gemini API
+* Auto-fill editable form fields
 
-## Extracted Fields
-
-The application extracts the following fields from a receipt image:
+### Extracted Fields
 
 * Merchant Name
 * Date
 * Total Amount
 * Currency
 
+### Receipt Management
+
+* Save receipts locally using browser localStorage
+* Persistent image storage using compressed Base64 conversion
+* Display recent saved receipts
+* Delete saved receipts instantly
+
+### User Experience
+
+* Modern glassmorphism UI
+* Responsive design
+* Image upload preview
+* Loading states and animations
+* Clear form automatically after saving
+* Editable extracted data
+
+### Validation & Error Handling
+
+* Detect invalid/non-receipt images
+* Display warning pop-up for unsupported images
+* Graceful error handling for API failures
+
+### Image Viewer
+
+* Full receipt image display
+* Click-to-zoom image modal
+* Persistent image preview after page refresh
+
+---
+
 ## Tech Stack
 
 * Next.js
+* React
 * TypeScript
 * Tailwind CSS
 * Gemini API
-* React
 * localStorage
+* Vercel
+
+---
 
 ## AI Model Used
 
-* Gemini 2.5 Flash Lite
+```text
+gemini-2.5-flash-lite
+```
+
+---
 
 ## Prompt Used
 
@@ -44,15 +92,47 @@ Return ONLY a valid JSON object with the following keys and appropriate types:
 - totalAmount (number)
 - currency (string)
 
+If the uploaded image is not a valid receipt, return:
+{
+  "invalidReceipt": true
+}
+
 Do not include markdown formatting.
 ```
+
+---
+
+## How It Works
+
+1. User uploads a receipt image
+2. The image is sent securely to a backend API route
+3. The backend calls the Gemini multimodal API
+4. Gemini extracts structured receipt information
+5. The extracted data auto-fills the form
+6. User can review and edit the extracted data
+7. Receipt information and image are saved locally in browser localStorage
+
+---
+
+## Project Structure
+
+```text
+app/
+ ├── api/
+ │    └── extract/
+ │         └── route.ts
+ ├── page.tsx
+ └── globals.css
+```
+
+---
 
 ## Installation & Setup
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/receipt-ai-autofill-app.git
+git clone https://github.com/MadelinePuahYeeMun/receipt-ai-autofill-app.git
 ```
 
 ### 2. Navigate into the project folder
@@ -69,7 +149,7 @@ npm install
 
 ### 4. Create `.env.local`
 
-Create a file named `.env.local` in the project root and add:
+Create a file named `.env.local` in the project root:
 
 ```env
 GEMINI_API_KEY=your_api_key_here
@@ -87,32 +167,45 @@ Open:
 http://localhost:3000
 ```
 
-## How It Works
+---
 
-1. User uploads a receipt image
-2. The frontend sends the image to a secure backend API route
-3. The backend calls the Gemini multimodal API
-4. Gemini extracts structured receipt information
-5. The extracted data auto-fills the form
-6. Users can review and edit the extracted information
-7. The receipt data is saved locally in browser localStorage
+## Deployment
 
-## Project Structure
+This project is deployed using Vercel.
 
-```text
-app/
- ├── api/
- │    └── extract/
- │         └── route.ts
- ├── page.tsx
- └── globals.css
+### Deploy to Vercel
+
+1. Push the project to GitHub
+2. Import the repository into Vercel
+3. Add the following environment variable in Vercel Project Settings:
+
+```env
+GEMINI_API_KEY=your_api_key_here
 ```
+
+4. Deploy the project
+
+---
 
 ## Notes
 
 * API keys are securely stored using environment variables
 * No database is required for this prototype
-* Saved receipts are stored locally in the browser
+* Receipt data is stored locally in browser localStorage
+* Uploaded images are compressed and converted to Base64 for persistent storage
+
+---
+
+## Future Improvements
+
+* OCR confidence scoring
+* Database integration
+* User authentication
+* Export receipts as CSV/PDF
+* Cloud image storage
+* Multi-language receipt support
+
+---
 
 ## Demo
 

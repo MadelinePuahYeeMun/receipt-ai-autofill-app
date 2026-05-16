@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { UploadCloud, FileImage, Loader2, CheckCircle2, AlertCircle, Receipt, Plus } from "lucide-react";
+import { UploadCloud, FileImage, Loader2, CheckCircle2, AlertCircle, Receipt, Plus, Trash2 } from "lucide-react";
 
 interface ReceiptData {
   id: string;
@@ -19,6 +19,9 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [warningMsg, setWarningMsg] = useState<string | null>(null);
+  const [zoomedImage, setZoomedImage] = useState<string | null>(null);
+  const [base64Image, setBase64Image] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
     merchantName: "",
@@ -55,6 +58,41 @@ export default function Home() {
         totalAmount: "",
         currency: "",
       });
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const MAX_WIDTH = 1200;
+          const MAX_HEIGHT = 1200;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width;
+              width = MAX_WIDTH;
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height;
+              height = MAX_HEIGHT;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+
+          const ctx = canvas.getContext("2d");
+          ctx?.drawImage(img, 0, 0, width, height);
+          
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+          setBase64Image(dataUrl);
+        };
+        img.src = event.target?.result as string;
+      };
+      reader.readAsDataURL(selected);
     }
   };
 
@@ -80,6 +118,13 @@ export default function Home() {
       }
 
       const extractedData = await response.json();
+      
+      if (extractedData.isReceipt === false) {
+        setWarningMsg("The uploaded photo does not appear to be a valid receipt. Please try another image.");
+        setFormData({ merchantName: "", date: "", totalAmount: "", currency: "" });
+        return;
+      }
+
       setFormData({
         merchantName: extractedData.merchantName || "",
         date: extractedData.date || "",
@@ -108,7 +153,7 @@ export default function Home() {
     const newReceipt: ReceiptData = {
       id: crypto.randomUUID(),
       ...formData,
-      imageUrl: preview || undefined,
+      imageUrl: base64Image || preview || undefined,
       submittedAt: new Date().toISOString(),
     };
 
@@ -118,11 +163,14 @@ export default function Home() {
     
     setIsSuccess(true);
     
-    // Optional: reset form after a short delay
+    // Clear immediately
+    setFile(null);
+    setPreview(null);
+    setBase64Image(null);
+    setFormData({ merchantName: "", date: "", totalAmount: "", currency: "" });
+    
+    // Hide success message after delay
     setTimeout(() => {
-        setFile(null);
-        setPreview(null);
-        setFormData({ merchantName: "", date: "", totalAmount: "", currency: "" });
         setIsSuccess(false);
     }, 3000);
   };
@@ -134,9 +182,16 @@ export default function Home() {
   const resetUpload = () => {
     setFile(null);
     setPreview(null);
+    setBase64Image(null);
     setFormData({ merchantName: "", date: "", totalAmount: "", currency: "" });
     setError(null);
     setIsSuccess(false);
+  };
+
+  const handleDeleteReceipt = (id: string) => {
+    const updatedReceipts = savedReceipts.filter(receipt => receipt.id !== id);
+    setSavedReceipts(updatedReceipts);
+    localStorage.setItem("receipts", JSON.stringify(updatedReceipts));
   };
 
   return (
@@ -210,7 +265,7 @@ export default function Home() {
                   {isLoading ? (
                     <>
                       <Loader2 className="w-5 h-5 animate-spin" />
-                      Extracting Magic...
+                      Extracting...
                     </>
                   ) : (
                     <>
@@ -332,18 +387,26 @@ export default function Home() {
                         <h3 className="font-bold text-lg text-slate-900">{receipt.merchantName || 'Unknown Merchant'}</h3>
                         <p className="text-sm text-slate-500">{receipt.date || 'No Date'}</p>
                       </div>
-                      <div className="text-right">
+                      <div className="text-right flex flex-col items-end gap-2">
                         <p className="font-extrabold text-xl text-indigo-600">
                           {receipt.currency} {receipt.totalAmount}
                         </p>
+                        <button 
+                          onClick={() => handleDeleteReceipt(receipt.id)}
+                          className="text-red-400 hover:text-red-600 transition-colors p-1"
+                          title="Delete Receipt"
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </button>
                       </div>
                     </div>
                     {receipt.imageUrl && (
                       <div className="mt-4 pt-4 border-t border-slate-100">
                         <img 
                           src={receipt.imageUrl} 
-                          alt="Thumbnail" 
-                          className="w-full h-24 object-cover rounded-lg border border-slate-100"
+                          alt="Receipt Image" 
+                          className="w-full h-auto object-contain rounded-lg border border-slate-100 max-h-64 cursor-zoom-in hover:opacity-90 transition-opacity"
+                          onClick={() => setZoomedImage(receipt.imageUrl!)}
                         />
                       </div>
                     )}
@@ -355,6 +418,39 @@ export default function Home() {
         )}
 
       </div>
+
+      {/* Warning Modal */}
+      {warningMsg && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-slate-100 transform transition-all">
+            <div className="flex items-center justify-center w-16 h-16 bg-red-100 text-red-600 rounded-full mx-auto mb-6">
+              <AlertCircle className="w-8 h-8" />
+            </div>
+            <h3 className="text-2xl font-bold text-center text-slate-900 mb-2">Invalid Image</h3>
+            <p className="text-center text-slate-600 mb-8">{warningMsg}</p>
+            <button
+              onClick={() => setWarningMsg(null)}
+              className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-xl transition-colors"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Zoom Modal */}
+      {zoomedImage && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm cursor-zoom-out"
+          onClick={() => setZoomedImage(null)}
+        >
+          <img 
+            src={zoomedImage} 
+            alt="Zoomed Receipt" 
+            className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+          />
+        </div>
+      )}
     </div>
   );
 }
